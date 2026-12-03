@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- FM-1 con SLOOP / Felucca (USB MIDI 1209:0001) -->
+    <usb-device vendor-id="4617" product-id="1" />
+    <!-- FM-1 con il firmware originale M-VAVE (4C4A:C755) -->
+    <usb-device vendor-id="19530" product-id="51029" />
+</resources>
