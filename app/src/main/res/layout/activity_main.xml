@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="vertical"
+    android:padding="4dp">
+
+    <!-- 1. SCHERMO LIVE -->
+    <com.fm1live.app.ScreenView
+        android:id="@+id/screen"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:paddingLeft="6dp"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:textColor="@color/dim"
+            android:textSize="14sp"
+            android:text="FM-1 non collegato" />
+
+        <Button
+            android:id="@+id/btnColor"
+            style="@style/SmallButton"
+            android:layout_width="120dp"
+            android:layout_weight="0"
+            android:text="Ambra" />
+
+        <Button
+            android:id="@+id/btnConnect"
+            style="@style/SmallButton"
+            android:layout_width="96dp"
+            android:layout_weight="0"
+            android:text="Collega" />
+    </LinearLayout>
+
+    <!-- 2. SCALETTA E BACKUP -->
+    <ListView
+        android:id="@+id/setlist"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="4dp"
+        android:background="@color/panel"
+        android:choiceMode="singleChoice"
+        android:divider="#333333"
+        android:dividerHeight="1dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnSave"
+            style="@style/SmallButton"
+            android:text="Salva da FM-1" />
+
+        <Button
+            android:id="@+id/btnLoad"
+            style="@style/SmallButton"
+            android:text="Carica su FM-1" />
+
+        <Button
+            android:id="@+id/btnUp"
+            style="@style/SmallButton"
+            android:layout_width="52dp"
+            android:layout_weight="0"
+            android:text="▲" />
+
+        <Button
+            android:id="@+id/btnDown"
+            style="@style/SmallButton"
+            android:layout_width="52dp"
+            android:layout_weight="0"
+            android:text="▼" />
+
+        <Button
+            android:id="@+id/btnMore"
+            style="@style/SmallButton"
+            android:layout_width="52dp"
+            android:layout_weight="0"
+            android:text="⋯" />
+    </LinearLayout>
+
+    <!-- 3. CONTROLLI LIVE -->
+    <Button
+        android:id="@+id/btnPlay"
+        style="@style/LiveButton"
+        android:layout_width="match_parent"
+        android:layout_height="68dp"
+        android:layout_weight="0"
+        android:layout_marginTop="6dp"
+        android:textSize="28sp"
+        android:text="▶  PLAY" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:orientation="horizontal">
+
+        <Button android:id="@+id/btnMute1" style="@style/LiveButton" android:text="T1" />
+        <Button android:id="@+id/btnMute2" style="@style/LiveButton" android:text="T2" />
+        <Button android:id="@+id/btnMute3" style="@style/LiveButton" android:text="T3" />
+        <Button android:id="@+id/btnMute4" style="@style/LiveButton" android:text="DRUM" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:orientation="horizontal">
+
+        <Button android:id="@+id/btnSecA" style="@style/LiveButton" android:text="A" />
+        <Button android:id="@+id/btnSecB" style="@style/LiveButton" android:text="B" />
+        <Button android:id="@+id/btnSecC" style="@style/LiveButton" android:text="C" />
+        <Button android:id="@+id/btnSecD" style="@style/LiveButton" android:text="D" />
+    </LinearLayout>
+</LinearLayout>
