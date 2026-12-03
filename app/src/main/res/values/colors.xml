@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#000000</color>
+    <color name="panel">#141414</color>
+    <color name="button">#262626</color>
+    <color name="text">#FFFFFF</color>
+    <color name="dim">#9A9A9A</color>
+    <color name="amber">#FFB000</color>
+    <color name="green">#33FF66</color>
+    <color name="red">#FF3B30</color>
+</resources>
