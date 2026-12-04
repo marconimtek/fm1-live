@@ -1,0 +1,93 @@
+name: Crea APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scarica i file del progetto
+        uses: actions/checkout@v4
+
+      - name: Installa Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Installa Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Scarica il loader WL82 (fm1-backup-restore, licenza MIT) e controlla che sia quello giusto
+        run: |
+          mkdir -p app/src/main/assets
+          curl -fsSL -o app/src/main/assets/wl82loader.bin \
+            https://raw.githubusercontent.com/workeffortwaste/fm1-backup-restore/main/app/src/main/assets/loaderblobs/usb/wl82loader.bin
+          echo "d41da6126760c9d66660bcc0cac8d27d221806c5e369a8036921efe68dca5376  app/src/main/assets/wl82loader.bin" | sha256sum -c -
+
+      - name: Includi nell'app il firmware SLOOP + FM-1 Big Screen (pfkellogg/sloop-fm1, licenza GPL-3.0)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p app/src/main/assets/firmware
+          # tutti i file .fwsc dell'ultima release: preferisce quello con "big" nel nome
+          gh api repos/pfkellogg/sloop-fm1/releases/latest \
+            --jq '.tag_name as $t | .assets[] | select(.name | ascii_downcase | endswith(".fwsc")) | "\($t) \(.name) \(.browser_download_url)"' > fwsc.txt || true
+          cat fwsc.txt || true
+          line=$(grep -i big fwsc.txt | head -n 1 || true)
+          [ -n "$line" ] || line=$(head -n 1 fwsc.txt || true)
+          if [ -n "$line" ]; then
+            set -- $line
+            curl -fsSL -o "app/src/main/assets/firmware/$2" "$3"
+            echo "Firmware incluso: $2 (release $1)"
+            sha256sum "app/src/main/assets/firmware/$2"
+          else
+            echo "::warning::Nessun firmware .fwsc trovato: l'app permettera' solo di scegliere il file a mano."
+          fi
+
+      - name: Usa sempre la stessa chiave di firma (se c'e' il secret DEBUG_KEYSTORE)
+        env:
+          KEYSTORE: ${{ secrets.DEBUG_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            mkdir -p ~/.android
+            echo "$KEYSTORE" | base64 -d > ~/.android/debug.keystore
+            echo "Chiave fissa: gli aggiornamenti si installano sopra la versione precedente."
+          else
+            echo "Nessun secret DEBUG_KEYSTORE: chiave nuova a ogni build."
+          fi
+
+      - name: Compila l'APK
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Rinomina l'APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk fm1-live.apk
+
+      - name: Conserva l'APK tra i risultati della build
+        uses: actions/upload-artifact@v4
+        with:
+          name: fm1-live-apk
+          path: fm1-live.apk
+
+      - name: Pubblica l'APK nella pagina Releases (download diretto dal telefono)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          sleep 3
+          gh release create latest fm1-live.apk \
+            --target "${{ github.sha }}" \
+            --title "FM-1 Live (build ${{ github.run_number }})" \
+            --notes "Apri questa pagina dal telefono e tocca fm1-live.apk per scaricarla."
