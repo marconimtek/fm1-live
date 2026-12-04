@@ -102,6 +102,11 @@ class ScreenView(context: Context, attrs: AttributeSet?) : View(context, attrs) 
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val w = MeasureSpec.getSize(widthMeasureSpec)
+        if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) {
+            // in orizzontale: occupa tutta la colonna di sinistra, il quadrato si centra in onDraw
+            setMeasuredDimension(w, MeasureSpec.getSize(heightMeasureSpec))
+            return
+        }
         val maxH = (resources.displayMetrics.heightPixels * 0.36f).toInt()
         setMeasuredDimension(w, minOf(w, maxH))
     }
@@ -110,10 +115,20 @@ class ScreenView(context: Context, attrs: AttributeSet?) : View(context, attrs) 
         canvas.drawColor(Color.BLACK)
         val side = minOf(width, height)
         val left = (width - side) / 2
-        dst.set(left, 0, left + side, side)
+        val top = (height - side) / 2
+        dst.set(left, top, left + side, top + side)
         if (!hasPicture) {
+            // il messaggio va a capo su "\n" e si rimpicciolisce finche' entra nel quadrato
+            val lines = message.split("\n")
             textPaint.textSize = side / 14f
-            canvas.drawText(message, width / 2f, side / 2f, textPaint)
+            val widest = lines.maxOf { textPaint.measureText(it) }
+            if (widest > side * 0.92f) textPaint.textSize *= side * 0.92f / widest
+            val step = textPaint.textSize * 1.35f
+            var y = top + side / 2f - step * (lines.size - 1) / 2f
+            for (l in lines) {
+                canvas.drawText(l, width / 2f, y, textPaint)
+                y += step
+            }
             synchronized(pixels) { invalidatePending = false }
             return
         }
