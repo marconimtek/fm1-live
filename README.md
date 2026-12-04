@@ -18,7 +18,7 @@ FM-1 Live turns an Android phone into a stage panel for the **M-VAVE FM-1** runn
 | **OTG** | A small adapter (or cable) that lets a phone connect to a USB device such as a memory stick or the FM-1. |
 | **Firmware** | The FM-1's built-in software. It can be changed, the way you update a phone. |
 | **SLOOP** | A free firmware that turns the FM-1 into a 4-track groovebox (3 synths and 1 drum machine). |
-| **SLOOP Big Screen** | A version of SLOOP that also sends its screen image over USB. Only needed to see the screen on your phone. |
+| **SLOOP Big Screen** | A version of SLOOP that also sends its screen image over USB. The app includes it and can install it for you. |
 | **Track** | One of the 4 parts that play together: T1, T2, T3 and DRUM. |
 | **Mute** | Silencing a track without stopping the music. |
 | **Section (A, B, C, D)** | A part of the song stored on the FM-1, for example verse (A), chorus (B), bridge (C), ending (D). |
@@ -28,10 +28,10 @@ FM-1 Live turns an Android phone into a stage panel for the **M-VAVE FM-1** runn
 
 ## First time: 5 steps
 
-1. **Check the firmware.** The FM-1 needs SLOOP 2.7 or newer. To see the screen as well, use "SLOOP + FM-1 Big Screen".
-2. **Install the app** (see below).
-3. **Connect the FM-1** to the phone with the OTG cable.
-4. **Tap OK** when Android asks for USB permission.
+1. **Install the app** (see below).
+2. **Connect the FM-1** to the phone with the OTG cable.
+3. **Tap OK** when Android asks for USB permission.
+4. **Install the firmware, once:** **⋯ → Installa firmware SLOOP + Big Screen** (about 3 minutes, see below).
 5. **Press PLAY** in the app. If the FM-1 starts, you are all set.
 
 ---
@@ -42,10 +42,9 @@ FM-1 Live turns an Android phone into a stage panel for the **M-VAVE FM-1** runn
 | --- | --- |
 | Android phone or tablet, Android 5.0 or newer | To run the app. Almost any phone from the last 10 years works. |
 | OTG adapter or cable | To connect the phone to the FM-1. The cable must carry **data**, not only power. |
-| M-VAVE FM-1 with **SLOOP 2.7 or newer** | For Play/Stop, mutes, sections and the setlist. |
-| **"SLOOP + FM-1 Big Screen"** firmware (optional) | Only to see the FM-1's screen on the phone. Without it everything else works and the screen area stays black. |
+| M-VAVE FM-1 | Any FM-1. The app installs the firmware it needs (SLOOP + FM-1 Big Screen), so there is nothing else to download. |
 
-Get the Big Screen firmware here: [SLOOP + FM-1 Big Screen](https://github.com/pfkellogg/sloop-fm1/releases).
+Already on SLOOP 2.7 or newer? The live buttons and the setlist work straight away; you only need Big Screen to see the screen on the phone.
 
 ---
 
@@ -71,6 +70,24 @@ Get the Big Screen firmware here: [SLOOP + FM-1 Big Screen](https://github.com/p
 4. If nothing happens, open the app and tap **Collega** (Connect).
 
 **Tip:** connect directly, or use a USB hub **without** its own power supply. With a powered hub many phones start charging and stop seeing the FM-1.
+
+---
+
+## Installing the firmware (once, at home)
+
+The app carries the **SLOOP + FM-1 Big Screen** firmware inside it, so you don't need a computer.
+
+1. Connect the FM-1 and make sure the phone is charged.
+2. Recommended: make a full backup first (see "Full backup" below).
+3. Tap **⋯ → Installa firmware SLOOP + Big Screen**, then **Sì** twice.
+4. Wait about 3 minutes. The FM-1 restarts on its own. If Android asks for USB permission again, tap **OK**.
+5. When it says **Fatto** (done), the screen appears in the app.
+
+Your projects, sounds and samples are kept. **Do not unplug the cable** while it writes.
+
+- **It stopped halfway?** Unplug and replug the cable, then choose **Installa firmware** again: it carries on where it stopped.
+- **The FM-1 doesn't start SLOOP any more?** Hold **OCT−** while switching it on (SLOOP USB rescue), then install again.
+- Have your own `.fwsc` file? Use **⋯ → Installa firmware da file (.fwsc)**. Only SLOOP packages are accepted, and each one is checked before anything is written.
 
 ---
 
@@ -146,8 +163,8 @@ A full backup copies **all** of the FM-1's memory (1 MB): firmware, projects, so
 | What you see | What to do |
 | --- | --- |
 | "FM-1 non collegato" (not connected) | Check that the FM-1 is on and the cable carries data. Then tap **Collega**. |
-| The screen stays black | The FM-1 needs the **SLOOP + FM-1 Big Screen** firmware. |
-| "comandi live: serve SLOOP 2.7+" | Update SLOOP to 2.7 or newer. |
+| The screen stays black | Install the firmware: **⋯ → Installa firmware SLOOP + Big Screen**. |
+| "comandi live: serve SLOOP 2.7+" | Install the firmware from the app (see above). |
 | "Ferma la musica e riprova" (stop the music and retry) | The FM-1 only saves when stopped. Press **STOP** and try again. |
 | "FM-1 occupato da un'altra app" (busy) | Close other FM-1 apps (such as Sloop Go or FM-1 Big Screen). Android allows one at a time. |
 | Full backup gets stuck | Switch the FM-1 off and on, then try again. |
@@ -161,12 +178,13 @@ Everything goes over USB-MIDI with SysEx messages documented by the projects bel
 - Live controls: SLOOP editor protocol, command 77 `LIVE` (SLOOP 2.7+).
 - Setlist: SLOOP backup objects, commands 34–36 (`BK_LIST`, `BK_GET`, `BK_PUT`).
 - Screen: the FM-1 Big Screen protocol, version 1.
+- Firmware install: SLOOP's own USB-MIDI update (the same as its web installer and `tools/fm1_install.py`). The SLOOP + FM-1 Big Screen package (GPL-3.0, source at [pfkellogg/sloop-fm1](https://github.com/pfkellogg/sloop-fm1)) is downloaded from its latest release when the APK is built; the app checks the package (identity, SLOOP loader, CRC of every part) before writing.
 - Full backup: the WL82 bootloader over USB mass storage, as in FM-1 Backup & Restore (its MIT-licensed loader is downloaded at build time and checked by SHA-256).
 
 The APK is built automatically by GitHub Actions from this repository (`.github/workflows/build.yml`). Minimum Android 5.0 (API 21), Kotlin, XML layouts.
 
 ## Credits and licence
 
-Thanks to the open-source projects this app is built on: [SLOOP](https://github.com/isod89/sloop-fm1) by isod89 (based on Felucca by Hügelton Instruments), [Sloop Go](https://github.com/jahlib/sloop-fm1-go), [FM-1 Big Screen + Spyglass](https://github.com/pfkellogg/fm1-mirror-spyglass-android) by pfkellogg and [FM-1 Backup & Restore](https://github.com/workeffortwaste/fm1-backup-restore) by workeffortwaste.
+Thanks to the open-source projects this app is built on: [SLOOP](https://github.com/isod89/sloop-fm1) by isod89 (based on Felucca by Hügelton Instruments), [Sloop Go](https://github.com/jahlib/sloop-fm1-go), [FM-1 Big Screen + Spyglass](https://github.com/pfkellogg/fm1-mirror-spyglass-android) and [SLOOP + FM-1 Big Screen](https://github.com/pfkellogg/sloop-fm1) by pfkellogg, and [FM-1 Backup & Restore](https://github.com/workeffortwaste/fm1-backup-restore) by workeffortwaste.
 
 FM-1 Live is free software under the GPL-3.0 licence (see `LICENSE`). It is not an M-VAVE product. Use at your own risk.
