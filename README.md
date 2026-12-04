@@ -188,4 +188,3 @@ The APK is built automatically by GitHub Actions from this repository (`.github/
 Thanks to the open-source projects this app is built on: [SLOOP](https://github.com/isod89/sloop-fm1) by isod89 (based on Felucca by Hügelton Instruments), [Sloop Go](https://github.com/jahlib/sloop-fm1-go), [FM-1 Big Screen + Spyglass](https://github.com/pfkellogg/fm1-mirror-spyglass-android) and [SLOOP + FM-1 Big Screen](https://github.com/pfkellogg/sloop-fm1) by pfkellogg, and [FM-1 Backup & Restore](https://github.com/workeffortwaste/fm1-backup-restore) by workeffortwaste.
 
 FM-1 Live is free software under the GPL-3.0 licence (see `LICENSE`). It is not an M-VAVE product. Use at your own risk.
-
