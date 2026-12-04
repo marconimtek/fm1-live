@@ -369,6 +369,8 @@ class MainActivity : Activity() {
             items.add("Esporta \"${s.name}\" in un file" to { pick(Intent.ACTION_CREATE_DOCUMENT, REQ_EXPORT, s.name + ".json") })
         }
         items.add("Importa un brano da file" to { pick(Intent.ACTION_OPEN_DOCUMENT, REQ_IMPORT, null) })
+        if (bundledFirmware() != null) items.add("Installa firmware SLOOP + Big Screen" to { askBundledFirmware() })
+        items.add("Installa firmware da file (.fwsc)" to { pick(Intent.ACTION_OPEN_DOCUMENT, REQ_FIRMWARE, null) })
         items.add("Manutenzione: backup completo 1 MB" to { askFlashBackup() })
         items.add("Manutenzione: ripristino completo 1 MB" to { askFlashRestore() })
         dialog()
@@ -425,6 +427,11 @@ class MainActivity : Activity() {
                     selected = setlist.songs.size - 1
                     adapter.notifyDataSetChanged()
                     toast("Importato")
+                }
+                REQ_FIRMWARE -> {
+                    val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: throw IOException("File illeggibile")
+                    askFirmware(FirmwareInstaller.loadPackage(bytes))
                 }
                 REQ_FLASH_BACKUP -> runFlash(uri, restore = false)
                 REQ_FLASH_RESTORE -> {
@@ -538,15 +545,86 @@ class MainActivity : Activity() {
 
     /** Apre il bootloader chiedendo il permesso USB se serve (dal thread di lavoro). */
     private fun openTool(d: UsbDevice): FlashTool {
-        if (!um.hasPermission(d)) {
-            val latch = CountDownLatch(1)
-            permissionLatch = latch
-            main.post { um.requestPermission(d, permissionIntent()) }
-            latch.await(60, TimeUnit.SECONDS)
-            permissionLatch = null
-            if (!um.hasPermission(d)) throw IOException("Permesso USB non concesso")
-        }
+        if (!permit(d)) throw IOException("Permesso USB non concesso")
         return FlashTool(um, d)
+    }
+
+    /** Chiede il permesso USB se serve e aspetta la risposta (dal thread di lavoro). */
+    private fun permit(d: UsbDevice): Boolean {
+        if (um.hasPermission(d)) return true
+        val latch = CountDownLatch(1)
+        permissionLatch = latch
+        main.post { um.requestPermission(d, permissionIntent()) }
+        latch.await(60, TimeUnit.SECONDS)
+        permissionLatch = null
+        return um.hasPermission(d)
+    }
+
+    // ------------------------------------------------------------------ installare il firmware
+
+    /** Il firmware incluso nell'app (lo scarica la build su GitHub), oppure null. */
+    private fun bundledFirmware(): String? = try {
+        assets.list("firmware")?.firstOrNull { it.endsWith(".fwsc", ignoreCase = true) }?.let { "firmware/$it" }
+    } catch (_: IOException) {
+        null
+    }
+
+    private fun askBundledFirmware() {
+        val name = bundledFirmware() ?: return
+        try {
+            askFirmware(FirmwareInstaller.loadPackage(assets.open(name).use { it.readBytes() }))
+        } catch (e: Exception) {
+            alert("Firmware non valido", e.message ?: "Errore")
+        }
+    }
+
+    private fun askFirmware(pkg: FirmwareInstaller.Package) {
+        confirm(
+            "Installa firmware",
+            "Sull'FM-1 verrà installato ${pkg.product} (SLOOP + Big Screen).\n\n" +
+                "La musica si ferma. Ci vogliono 2-3 minuti. I tuoi progetti, suoni e campioni restano, " +
+                "ma per sicurezza fai prima un backup completo (Altro → Manutenzione).\n\nNon usarlo sul palco. Continuo?"
+        ) {
+            confirm(
+                "Ultima conferma",
+                "Durante l'installazione NON staccare il cavo e NON spegnere l'FM-1. Tieni il telefono carico. Installo adesso?"
+            ) { runFirmware(pkg) }
+        }
+    }
+
+    private fun runFirmware(pkg: FirmwareInstaller.Package) {
+        flashBusy = true
+        client?.stop()
+        client = null
+        state = null
+        updateLive()
+        screen.clear()
+        screen.message = "Installazione firmware…"
+        val p = progressDialog("Preparazione…")
+        fun say(t: String) = main.post { p.second.text = t }
+        Thread {
+            var result: String? = null
+            var error: String? = null
+            try {
+                Thread.sleep(500)
+                result = FirmwareInstaller(um, ::permit) { say(it) }.install(pkg)
+            } catch (e: Exception) {
+                error = e.message ?: "Errore"
+            }
+            val ok = result
+            val err = error
+            main.post {
+                p.first.dismiss()
+                flashBusy = false
+                if (err == null) alert("Fatto", "Firmware installato: l'FM-1 ora riporta $ok.\n\nSe il computer o il telefono non sentono l'audio USB, stacca e riattacca il cavo una volta.")
+                else alert(
+                    "Installazione non finita",
+                    "$err\n\nSe lo schermo dell'FM-1 resta fermo: stacca e riattacca il cavo e scegli di nuovo Installa firmware, " +
+                        "l'app riprende da dove si era fermata. Se non si accende più: tieni premuto OCT− mentre lo accendi (recupero USB di SLOOP)."
+                )
+                main.postDelayed({ connect(false) }, 2000)
+            }
+        }.start()
     }
 
     // ------------------------------------------------------------------ finestre
@@ -584,5 +662,6 @@ class MainActivity : Activity() {
         private const val REQ_IMPORT = 2
         private const val REQ_FLASH_BACKUP = 3
         private const val REQ_FLASH_RESTORE = 4
+        private const val REQ_FIRMWARE = 5
     }
 }
