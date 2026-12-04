@@ -62,7 +62,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_FULLSCREEN)
         um = getSystemService(Context.USB_SERVICE) as UsbManager
         setlist = Setlist(this)
 
@@ -89,7 +89,7 @@ class MainActivity : Activity() {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val v = super.getView(position, convertView, parent) as TextView
                 v.text = "${position + 1}.  ${setlist.songs[position].name}"
-                v.textSize = 22f
+                v.textSize = 19f
                 v.setTextColor(if (position == selected) Color.BLACK else Color.WHITE)
                 v.setBackgroundColor(if (position == selected) amber else Color.TRANSPARENT)
                 v.typeface = if (position == selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
@@ -189,7 +189,7 @@ class MainActivity : Activity() {
         if (client != null || flashBusy) return
         val devices = UsbMidiLink.findDevices(um)
         if (devices.isEmpty()) {
-            screen.message = "Collega l'FM-1 con il cavo USB-OTG"
+            screen.message = "Collega l'FM-1\ncon il cavo USB-OTG"
             status.text = "FM-1 non collegato"
             if (userAsked) toast("Nessun FM-1 trovato. Controlla il cavo OTG e che l'FM-1 sia acceso.")
             return
@@ -206,7 +206,7 @@ class MainActivity : Activity() {
             return
         }
         screen.clear()
-        screen.message = "Collegato. Schermo: serve SLOOP Big Screen"
+        screen.message = "Collegato.\nSe lo schermo non compare:\nmenu ⋯ → Installa firmware"
         val c = Fm1Client(link, screen) { s -> main.post { if (client != null) { state = s; updateLive() } } }
         client = c
         c.start()
