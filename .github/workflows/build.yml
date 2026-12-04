@@ -37,6 +37,26 @@ jobs:
             https://raw.githubusercontent.com/workeffortwaste/fm1-backup-restore/main/app/src/main/assets/loaderblobs/usb/wl82loader.bin
           echo "d41da6126760c9d66660bcc0cac8d27d221806c5e369a8036921efe68dca5376  app/src/main/assets/wl82loader.bin" | sha256sum -c -
 
+      - name: Includi nell'app il firmware SLOOP + FM-1 Big Screen (pfkellogg/sloop-fm1, licenza GPL-3.0)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p app/src/main/assets/firmware
+          # tutti i file .fwsc dell'ultima release: preferisce quello con "big" nel nome
+          gh api repos/pfkellogg/sloop-fm1/releases/latest \
+            --jq '.tag_name as $t | .assets[] | select(.name | ascii_downcase | endswith(".fwsc")) | "\($t) \(.name) \(.browser_download_url)"' > fwsc.txt || true
+          cat fwsc.txt || true
+          line=$(grep -i big fwsc.txt | head -n 1 || true)
+          [ -n "$line" ] || line=$(head -n 1 fwsc.txt || true)
+          if [ -n "$line" ]; then
+            set -- $line
+            curl -fsSL -o "app/src/main/assets/firmware/$2" "$3"
+            echo "Firmware incluso: $2 (release $1)"
+            sha256sum "app/src/main/assets/firmware/$2"
+          else
+            echo "::warning::Nessun firmware .fwsc trovato: l'app permettera' solo di scegliere il file a mano."
+          fi
+
       - name: Usa sempre la stessa chiave di firma (se c'e' il secret DEBUG_KEYSTORE)
         env:
           KEYSTORE: ${{ secrets.DEBUG_KEYSTORE }}
