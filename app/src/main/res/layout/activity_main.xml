@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Schermata in orizzontale: a sinistra lo schermo dell'FM-1, a destra scaletta e controlli live. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@color/bg">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
     android:orientation="horizontal"
     android:padding="4dp">
 
@@ -15,6 +19,7 @@
         android:layout_weight="52" />
 
     <LinearLayout
+        android:id="@+id/livePanel"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="48"
@@ -40,16 +45,30 @@
                 android:text="FM-1 non collegato" />
 
             <Button
+                android:id="@+id/btnToScreen"
+                style="@style/SmallButton"
+                android:layout_width="80dp"
+                android:layout_weight="0"
+                android:text="Schermo" />
+
+            <Button
+                android:id="@+id/btnSound"
+                style="@style/SmallButton"
+                android:layout_width="72dp"
+                android:layout_weight="0"
+                android:text="Suono" />
+
+            <Button
                 android:id="@+id/btnColor"
                 style="@style/SmallButton"
-                android:layout_width="84dp"
+                android:layout_width="76dp"
                 android:layout_weight="0"
                 android:text="Ambra" />
 
             <Button
                 android:id="@+id/btnConnect"
                 style="@style/SmallButton"
-                android:layout_width="84dp"
+                android:layout_width="76dp"
                 android:layout_weight="0"
                 android:text="Collega" />
         </LinearLayout>
@@ -137,3 +156,15 @@
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>
+
+    <!-- Con lo schermo grande: pulsante per tornare alla pagina live -->
+    <Button
+        android:id="@+id/btnToLive"
+        style="@style/SmallButton"
+        android:layout_width="96dp"
+        android:layout_height="44dp"
+        android:layout_gravity="top|right"
+        android:layout_margin="8dp"
+        android:visibility="gone"
+        android:text="Live ▶" />
+</FrameLayout>
