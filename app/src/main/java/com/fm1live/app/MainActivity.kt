@@ -84,6 +84,11 @@ class MainActivity : Activity() {
             prefs.edit().putInt("tint", next.ordinal).apply()
         }
         findViewById<Button>(R.id.btnConnect).setOnClickListener { connect(true) }
+        findViewById<Button>(R.id.btnSound).setOnClickListener { startActivity(Intent(this, SoundActivity::class.java)) }
+        findViewById<Button>(R.id.btnToScreen).setOnClickListener { setView(SCREEN, prefs) }
+        findViewById<Button>(R.id.btnToLive).setOnClickListener { setView(LIVE, prefs) }
+        screen.setOnClickListener { if (findViewById<View>(R.id.livePanel).visibility == View.GONE) setView(LIVE, prefs) }
+        setView(prefs.getInt("view", LIVE), prefs)
 
         adapter = object : ArrayAdapter<Setlist.Song>(this, android.R.layout.simple_list_item_1, setlist.songs) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
@@ -153,6 +158,22 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
+    /** Due pagine: lo schermo dell'FM-1 grande, oppure la pagina live (scaletta e comandi) a tutta larghezza. */
+    private fun setView(which: Int, prefs: android.content.SharedPreferences) {
+        val live = findViewById<View>(R.id.livePanel)
+        val toLive = findViewById<View>(R.id.btnToLive)
+        if (which == SCREEN) {
+            screen.visibility = View.VISIBLE
+            live.visibility = View.GONE
+            toLive.visibility = View.VISIBLE
+        } else {
+            screen.visibility = View.GONE
+            live.visibility = View.VISIBLE
+            toLive.visibility = View.GONE
+        }
+        prefs.edit().putInt("view", which).apply()
+    }
+
     private fun haptic(v: View) {
         v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
     }
@@ -191,7 +212,7 @@ class MainActivity : Activity() {
         if (devices.isEmpty()) {
             screen.message = "Collega l'FM-1\ncon il cavo USB-OTG"
             status.text = "FM-1 non collegato"
-            if (userAsked) toast("Nessun FM-1 trovato. Controlla il cavo OTG e che l'FM-1 sia acceso.")
+            if (userAsked) alert("FM-1 non trovato", usbReport())
             return
         }
         val d = devices[0]
@@ -211,6 +232,31 @@ class MainActivity : Activity() {
         client = c
         c.start()
         status.text = "Collegato"
+    }
+
+    /** Cosa vede il telefono sulla presa USB, in parole semplici (per capire perche' non trova l'FM-1). */
+    private fun usbReport(): String {
+        val all = um.deviceList.values.toList()
+        if (all.isEmpty()) return "Il telefono non vede nessun apparecchio USB.\n\n" +
+            "Controlla:\n" +
+            "1. L'FM-1 è acceso.\n" +
+            "2. Il cavo porta dati (prova un altro cavo).\n" +
+            "3. L'adattatore OTG è infilato bene nel telefono.\n" +
+            "4. Su alcuni telefoni (Xiaomi, Oppo, Realme, OnePlus) bisogna attivare \"OTG\" nelle Impostazioni: cerca \"OTG\".\n" +
+            "5. Niente hub con alimentatore."
+        val sb = StringBuilder("Il telefono vede questi apparecchi USB, ma nessuno come MIDI:\n\n")
+        for (d in all) {
+            val name = listOfNotNull(d.manufacturerName, d.productName).joinToString(" ").ifBlank { "senza nome" }
+            sb.append("• ").append(name)
+                .append(String.format(Locale.US, " (%04X:%04X, interfacce:", d.vendorId, d.productId))
+            for (i in 0 until d.interfaceCount) {
+                val f = d.getInterface(i)
+                sb.append(" ").append(f.interfaceClass).append("/").append(f.interfaceSubclass)
+            }
+            sb.append(")\n")
+        }
+        sb.append("\nFai una foto di questo messaggio e mandala: serve per capire il problema.")
+        return sb.toString()
     }
 
     private fun disconnect(why: String) {
@@ -658,6 +704,8 @@ class MainActivity : Activity() {
 
     companion object {
         private const val ACTION_PERMISSION = "com.fm1live.app.USB_PERMISSION"
+        private const val LIVE = 0
+        private const val SCREEN = 1
         private const val REQ_EXPORT = 1
         private const val REQ_IMPORT = 2
         private const val REQ_FLASH_BACKUP = 3
