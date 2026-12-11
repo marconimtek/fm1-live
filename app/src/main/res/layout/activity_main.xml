@@ -45,6 +45,13 @@
                 android:text="FM-1 non collegato" />
 
             <Button
+                android:id="@+id/btnPage"
+                style="@style/SmallButton"
+                android:layout_width="84dp"
+                android:layout_weight="0"
+                android:text="Pagina 1" />
+
+            <Button
                 android:id="@+id/btnToScreen"
                 style="@style/SmallButton"
                 android:layout_width="80dp"
@@ -72,6 +79,14 @@
                 android:layout_weight="0"
                 android:text="Collega" />
         </LinearLayout>
+
+        <!-- PAGINA 1: scaletta e comandi principali -->
+        <LinearLayout
+            android:id="@+id/page1"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
         <!-- 2. SCALETTA -->
         <ListView
@@ -154,6 +169,16 @@
             <Button android:id="@+id/btnSecC" style="@style/LiveButton" android:text="C" />
             <Button android:id="@+id/btnSecD" style="@style/LiveButton" android:text="D" />
         </LinearLayout>
+        </LinearLayout>
+
+        <!-- PAGINE 2 e 3: le costruisce LivePages.kt -->
+        <LinearLayout
+            android:id="@+id/pageMore"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>
 
