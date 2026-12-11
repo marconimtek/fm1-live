@@ -41,6 +41,17 @@ class Fm1Client(
 
     private var helloCount = 0
 
+    // da INFO: quanti parametri per traccia, quanti globali, e dove iniziano quelli del motore (0 = non letti)
+    @Volatile
+    var pCount = 0
+        private set
+    @Volatile
+    var gCount = 0
+        private set
+    @Volatile
+    var pE0 = 0
+        private set
+
     val linkDeviceId: Int get() = link.device.deviceId
 
     fun start() {
@@ -63,7 +74,9 @@ class Fm1Client(
         }, 0, 900, TimeUnit.MILLISECONDS)
         worker.execute {
             try {
-                firmware = SloopProtocol.parseInfoVersion(request(SloopProtocol.CMD_INFO, intArrayOf(), 1500))
+                val info = request(SloopProtocol.CMD_INFO, intArrayOf(), 1500)
+                firmware = SloopProtocol.parseInfoVersion(info)
+                SloopProtocol.parseInfoCounts(info)?.let { pCount = it[0]; gCount = it[1]; pE0 = it[2] }
             } catch (_: IOException) {
                 firmware = ""
             }
@@ -121,6 +134,89 @@ class Fm1Client(
 
     /** Sezione A..D alla prossima battuta (da fermo la carica): SAVE + tasto bianco 1..4 (op 2). */
     fun playSection(section: Int) = run { tapKey(SloopProtocol.LAYER_SAVE, section) }
+
+    /** Un tasto di un livello premuto (down) o lasciato (op 2): per fill tenuto e simili. */
+    fun layerKey(layer: Int, whiteKey: Int, down: Boolean) = run { liveOp(2, layer, whiteKey, if (down) 1 else 0) }
+
+    /** Un tasto di un livello premuto e lasciato subito (solo, fill alla battuta, tap tempo, loop/song). */
+    fun layerTap(layer: Int, whiteKey: Int) = run { tapKey(layer, whiteKey) }
+
+    /** Effetto punch-in 0..26 acceso / spento (op 3). */
+    fun punchFx(fx: Int, on: Boolean) = run { liveOp(3, fx, if (on) 1 else 0) }
+
+    /** REC, come il tasto REC (op 4). */
+    fun rec() = run { liveOp(4) }
+
+    /** Annulla (false) / ripeti (true) (op 5). */
+    fun undoRedo(redo: Boolean) = run { liveOp(5, if (redo) 1 else 0) }
+
+    /** Lancio di riverbero (bit 1) ed eco (bit 2); 0 = lascia (op 10). */
+    fun throwFx(bits: Int) = run { liveOp(10, bits) }
+
+    /** Volume generale 0..126, oppure 127 = torna alla manopola MASTER (op 11). */
+    fun master(level: Int) = run { liveOp(11, level) }
+
+    /** Volume (0..127) e mute di una traccia 0..3 (comando 28 TRACK_MIX). */
+    fun trackLevel(track: Int, level: Int, mute: Boolean) = run {
+        val v = level + 8192
+        try {
+            request(SloopProtocol.CMD_TRACK_MIX, intArrayOf(track, v and 0x7f, (v shr 7) and 0x7f, if (mute) 1 else 0), 800) {
+                it.isNotEmpty() && it[0] == track
+            }
+        } catch (_: IOException) {
+        }
+    }
+
+    /** Legge i volumi delle 4 tracce (0..127); -1 se non risponde. */
+    fun readLevels(done: (IntArray) -> Unit) = run {
+        val out = IntArray(4) { -1 }
+        for (t in 0 until 4) {
+            try {
+                val a = request(SloopProtocol.CMD_TRACK_MIX, intArrayOf(t), 800) { it.isNotEmpty() && it[0] == t }
+                if (a.size >= 3) out[t] = (a[1] or (a[2] shl 7)) - 8192
+            } catch (_: IOException) {
+            }
+        }
+        done(out)
+    }
+
+    // ---------------------------------------------------------------- suoni: parametri (comandi 3, 4, 5, 27)
+    // Da usare dentro run { }: aspettano la risposta.
+
+    /** Seleziona la traccia 0..3 sull'FM-1 (comando 27 TRACK), come scegliere la traccia sull'FM-1. */
+    @Throws(IOException::class)
+    fun selectTrackNow(track: Int) {
+        request(SloopProtocol.CMD_TRACK, intArrayOf(track), 800)
+    }
+
+    /** Tutti i valori: prima i parametri della traccia scelta, poi i globali (comando 4 DUMP). */
+    @Throws(IOException::class)
+    fun dumpNow(): Pair<IntArray, IntArray>? {
+        if (pCount == 0) return null
+        val a = request(SloopProtocol.CMD_DUMP, intArrayOf(), 1000)
+        if (a.size < 2 + 2 * (pCount + gCount)) return null
+        val p = IntArray(pCount) { SloopProtocol.v14(a, 2 + 2 * it) }
+        val g = IntArray(gCount) { SloopProtocol.v14(a, 2 + 2 * (pCount + it)) }
+        return Pair(p, g)
+    }
+
+    /** Nome, limiti e scelte di un parametro (comando 5 DESC); scope 0 traccia, 1 globale. */
+    @Throws(IOException::class)
+    fun descNow(scope: Int, id: Int): SloopProtocol.Desc? =
+        SloopProtocol.parseDesc(request(SloopProtocol.CMD_DESC, intArrayOf(scope, id), 800) {
+            it.size >= 2 && it[0] == scope && it[1] == id
+        })
+
+    /** Cambia un parametro (comando 3 SET); restituisce il valore che l'FM-1 ha tenuto. */
+    fun setParam(scope: Int, id: Int, value: Int) = run {
+        val v = value + 8192
+        try {
+            request(SloopProtocol.CMD_SET, intArrayOf(scope, id, v and 0x7f, (v shr 7) and 0x7f), 800) {
+                it.size >= 2 && it[0] == scope && it[1] == id
+            }
+        } catch (_: IOException) {
+        }
+    }
 
     private fun tapKey(layer: Int, whiteKey: Int) {
         liveOp(2, layer, whiteKey, 1)
