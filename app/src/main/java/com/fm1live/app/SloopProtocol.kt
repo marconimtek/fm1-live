@@ -11,6 +11,10 @@ import java.util.zip.CRC32
 object SloopProtocol {
     // ---- comandi dell'editor SLOOP
     const val CMD_INFO = 1
+    const val CMD_SET = 3
+    const val CMD_DUMP = 4
+    const val CMD_DESC = 5
+    const val CMD_TRACK = 27
     const val CMD_BK_LIST = 34
     const val CMD_BK_GET = 35
     const val CMD_BK_PUT = 36
@@ -19,6 +23,23 @@ object SloopProtocol {
     // ---- LIVE: livelli dei tasti (firmware seq.c: enum LY_*)
     const val LAYER_GLO = 6          // GLO + tasto bianco 1..4 = mute tracce 1..4
     const val LAYER_SAVE = 7         // SAVE + tasto bianco 1..4 = sezione A..D alla prossima battuta
+    const val CMD_TRACK_MIX = 28     // volume e mute di una traccia (protocollo v3)
+
+    // Tasti bianchi (da 0) dei livelli, come LIVE in web/editor.html di SLOOP:
+    // GLO: 0..3 mute, 4..7 solo, 8 fill finche' premuto, 9 fill alla prossima battuta, 15 tap tempo
+    // SAVE: 0..3 sezioni A..D, 12 loop / song
+    const val KEY_SOLO = 4
+    const val KEY_FILL = 8
+    const val KEY_FILL_BAR = 9
+    const val KEY_TAP = 15
+    const val KEY_SONG = 12
+
+    /** I 27 effetti "punch-in" (LIVE op 3), nell'ordine di SLOOP (web/editor.html, LIVE.FX_NAMES). */
+    val FX_NAMES = listOf(
+        "LOOP 4", "LOOP 8", "LOOP 16", "LOOP 32", "STUTTER", "REVERSE", "STOP", "HALF", "LOW", "HIGH", "PHONE", "CRUSH",
+        "ALIAS", "GATE", "ECHO", "WOBBLE", "KILL LOW", "KILL MID", "KILL HIGH", "REWIND", "OCT UP", "FLANGER", "AUTO-PAN", "FREEZE",
+        "LOOP 8T", "MONO", "FADE OUT"
+    )
 
     /** Ordine di scrittura degli oggetti in un ripristino (come l'editor web: banchi, sezioni, progetto, impostazioni). */
     val RESTORE_ORDER = intArrayOf(6, 7, 8, 9, 10, 11, 2, 3, 4, 5, 0, 1)
@@ -94,6 +115,15 @@ object SloopProtocol {
         val asked: Int,          // sezione richiesta per la prossima battuta, -1 nessuna
         val mutes: Int,          // bit per traccia
         val stored: Int,         // sezioni salvate, bit per sezione
+        val solos: Int = 0,      // bit per traccia
+        val fillNow: Boolean = false,
+        val fillNext: Boolean = false,
+        val recArmed: Boolean = false,
+        val canUndo: Boolean = false,
+        val canRedo: Boolean = false,
+        val fx: Int = -1,        // effetto punch-in attivo, -1 nessuno
+        val master: Int = 0,     // 0 = manopola MASTER, altrimenti livello dalla app + 1
+        val throws: Int = 0,     // bit 1 riverbero, bit 2 eco
     )
 
     fun parseLive(a: IntArray): LiveState? {
@@ -107,7 +137,57 @@ object SloopProtocol {
             asked = a[6] - 1,
             mutes = a[9],
             stored = a[19],
+            solos = a[10],
+            fillNow = (a[1] and 16) != 0,
+            fillNext = (a[1] and 32) != 0,
+            recArmed = (a[2] and 1) != 0,
+            canUndo = (a[2] and 2) != 0,
+            canRedo = (a[2] and 4) != 0,
+            fx = a[13] - 1,
+            master = if (a.size > 32) a[32] else 0,
+            throws = if (a.size > 33) a[33] else 0,
         )
+    }
+
+    /** Un valore v14: 2 byte, il basso prima, valore + 8192. */
+    fun v14(a: IntArray, at: Int): Int = (a[at] or (a[at + 1] shl 7)) - 8192
+
+    /** INFO: P_COUNT, G_COUNT, P_E0 (dopo la stringa di versione e NENGINES). */
+    fun parseInfoCounts(a: IntArray): IntArray? {
+        var i = 0
+        while (i < a.size && a[i] != 0) i++
+        i++                                     // lo 0 finale della stringa
+        if (i + 5 > a.size) return null
+        val pCount = a[i + 1]
+        val gCount = a[i + 2]
+        val pE0 = a[i + 4]
+        if (pCount <= 0 || gCount <= 0 || pE0 >= pCount) return null
+        return intArrayOf(pCount, gCount, pE0)
+    }
+
+    /** DESC di un parametro: fmt 8 = scelta da un elenco di nomi. */
+    class Desc(val fmt: Int, val min: Int, val max: Int, val def: Int, val label: String, val unit: String, val names: List<String>) {
+        val isEnum get() = fmt == 8 && names.isNotEmpty()
+    }
+
+    fun parseDesc(a: IntArray): Desc? {
+        if (a.size < 9) return null
+        val fmt = a[2]
+        val min = v14(a, 3)
+        val max = v14(a, 5)
+        val def = v14(a, 7)
+        var i = 9
+        fun str(): String {
+            val sb = StringBuilder()
+            while (i < a.size && a[i] != 0) { sb.append(a[i].toChar()); i++ }
+            i++
+            return sb.toString().trim()
+        }
+        val label = str()
+        val unit = if (i <= a.size) str() else ""
+        val names = ArrayList<String>()
+        if (fmt == 8) while (i < a.size) names.add(str())
+        return Desc(fmt, min, max, def, label, unit, names)
     }
 
     /** INFO: la stringa di versione, per esempio "FELUCCA SLOOP 2.8.5". */
