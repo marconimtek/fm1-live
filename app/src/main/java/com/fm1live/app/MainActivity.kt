@@ -51,6 +51,7 @@ class MainActivity : Activity() {
     private var selected = -1
     private var permissionLatch: CountDownLatch? = null
     private var flashBusy = false
+    private lateinit var livePages: LivePages
 
     private val amber = Color.rgb(255, 176, 0)
     private val red = Color.rgb(255, 59, 48)
@@ -89,6 +90,15 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.btnToLive).setOnClickListener { setView(LIVE, prefs) }
         screen.setOnClickListener { if (findViewById<View>(R.id.livePanel).visibility == View.GONE) setView(LIVE, prefs) }
         setView(prefs.getInt("view", LIVE), prefs)
+        livePages = LivePages(this, findViewById(R.id.pageMore), { client }, { notConnected() })
+        val btnPage = findViewById<Button>(R.id.btnPage)
+        btnPage.setOnClickListener {
+            val next = livePages.page % 4 + 1
+            findViewById<View>(R.id.page1).visibility = if (next == 1) View.VISIBLE else View.GONE
+            findViewById<View>(R.id.pageMore).visibility = if (next == 1) View.GONE else View.VISIBLE
+            livePages.show(next)
+            btnPage.text = "Pagina $next"
+        }
 
         adapter = object : ArrayAdapter<Setlist.Song>(this, android.R.layout.simple_list_item_1, setlist.songs) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
@@ -277,6 +287,7 @@ class MainActivity : Activity() {
 
     private fun updateLive() {
         val s = state
+        if (::livePages.isInitialized) livePages.update(s)
         val c = client
         val fw = c?.firmware?.removePrefix("FELUCCA ")?.ifEmpty { null }
         status.text = when {
