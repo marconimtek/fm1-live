@@ -64,7 +64,7 @@ Hai già SLOOP 2.7 o più recente? Pulsanti live e scaletta funzionano subito; B
 2. Tocca il file scaricato (lo trovi nelle notifiche o nella cartella **Download**).
 3. Android ti avvisa che l'app non viene dal Play Store. Tocca **Impostazioni**, attiva **Consenti da questa fonte**, torna indietro e tocca **Installa**.
 4. Se compare **Play Protect**, tocca **Installa comunque**. È normale per le app che non stanno sul Play Store.
-5. Trovi l'icona **Loop Pilot** tra le tue app.
+5. Trovi l'icona **Loop Pilot** tra le tue app. La prima volta che la apri (Android 8 o più recente), l'app chiede se mettere l'icona nella schermata principale: tocca **Sì** e poi **Aggiungi**.
 
 **Aggiornamenti:** riapri lo stesso link e installa sopra. La tua scaletta resta.
 
@@ -259,6 +259,7 @@ L'app non funziona solo con SLOOP. Ecco cosa funziona con ogni firmware:
 
 | Cosa vedi | Cosa fare |
 | --- | --- |
+| L'icona non c'è nella schermata principale | Nella schermata principale scorri il dito dal basso verso l'alto per vedere tutte le app, cerca **Loop Pilot**, tieni il dito sopra l'icona e trascinala nella schermata principale. Oppure apri l'app e tocca **⋯ → Metti l'icona nella schermata principale**. Sui Samsung puoi anche attivare Impostazioni → Schermata Home → **Aggiungi nuove app alla schermata Home**. |
 | "FM-1 non collegato" | Controlla che l'FM-1 sia acceso e che il cavo porti dati. Poi tocca **Collega**. |
 | Lo schermo resta nero | Installa il firmware: **⋯ → Installa firmware SLOOP + Big Screen**. |
 | "comandi live: serve SLOOP 2.7+" | Installa il firmware dall'app (vedi sopra). |

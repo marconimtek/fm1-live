@@ -90,6 +90,11 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.btnToLive).setOnClickListener { setView(LIVE, prefs) }
         screen.setOnClickListener { if (findViewById<View>(R.id.livePanel).visibility == View.GONE) setView(LIVE, prefs) }
         setView(prefs.getInt("view", LIVE), prefs)
+        if (!prefs.getBoolean("askedHomeIcon", false)) {
+            prefs.edit().putBoolean("askedHomeIcon", true).apply()
+            if (canPinHomeIcon()) confirm("Icona nella schermata principale",
+                "Vuoi mettere l'icona di Loop Pilot nella schermata principale?") { pinHomeIcon() }
+        }
         livePages = LivePages(this, findViewById(R.id.pageMore), { client }, { notConnected() })
         val btnPage = findViewById<Button>(R.id.btnPage)
         btnPage.setOnClickListener {
@@ -428,6 +433,7 @@ class MainActivity : Activity() {
         items.add("Importa un brano da file" to { pick(Intent.ACTION_OPEN_DOCUMENT, REQ_IMPORT, null) })
         if (bundledFirmware() != null) items.add("Installa firmware SLOOP + Big Screen" to { askBundledFirmware() })
         items.add("Installa firmware da file (.fwsc)" to { pick(Intent.ACTION_OPEN_DOCUMENT, REQ_FIRMWARE, null) })
+        if (canPinHomeIcon()) items.add("Metti l'icona nella schermata principale" to { pinHomeIcon() })
         items.add("Manutenzione: backup completo 1 MB" to { askFlashBackup() })
         items.add("Manutenzione: ripristino completo 1 MB" to { askFlashRestore() })
         dialog()
@@ -687,6 +693,30 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------------ finestre
 
     private fun dialog() = AlertDialog.Builder(this)
+
+    /** Android 8+: chiede al launcher di aggiungere l'icona alla schermata principale (l'utente conferma). */
+    private fun canPinHomeIcon(): Boolean {
+        if (Build.VERSION.SDK_INT < 26) return false
+        val sm = getSystemService(android.content.pm.ShortcutManager::class.java) ?: return false
+        return sm.isRequestPinShortcutSupported
+    }
+
+    private fun pinHomeIcon() {
+        if (Build.VERSION.SDK_INT < 26) return
+        try {
+            val sm = getSystemService(android.content.pm.ShortcutManager::class.java) ?: return
+            val launch = Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+            val info = android.content.pm.ShortcutInfo.Builder(this, "home")
+                .setShortLabel(getString(R.string.app_name))
+                .setIcon(android.graphics.drawable.Icon.createWithResource(this, R.mipmap.ic_launcher))
+                .setIntent(launch)
+                .build()
+            sm.requestPinShortcut(info, null)
+        } catch (e: Exception) {
+            toast("Non riesco: tieni il dito sull'icona nell'elenco delle app e trascinala")
+        }
+    }
 
     private fun confirm(title: String, msg: String, yes: () -> Unit) {
         dialog().setTitle(title).setMessage(msg)

@@ -64,7 +64,7 @@ Already on SLOOP 2.7 or newer? The live buttons and the setlist work straight aw
 2. Tap the downloaded file (in your notifications or the **Downloads** folder).
 3. Android warns that the app is not from the Play Store. Tap **Settings**, turn on **Allow from this source**, go back and tap **Install**.
 4. If **Play Protect** appears, tap **Install anyway**. This is normal for apps outside the Play Store.
-5. The **Loop Pilot** icon appears with your apps.
+5. The **Loop Pilot** icon appears with your apps. The first time you open it (Android 8 or newer), the app asks whether to put its icon on the home screen: tap **Sì**, then **Add**.
 
 **Updates:** open the same link again and install over the old version. Your setlist is kept.
 
@@ -259,6 +259,7 @@ The app does not only work with SLOOP. Here is what works with each firmware:
 
 | What you see | What to do |
 | --- | --- |
+| The icon is not on the home screen | Swipe up from the bottom of the home screen to see all apps, find **Loop Pilot**, hold your finger on it and drag it to the home screen. Or open the app and tap **⋯ → Metti l'icona nella schermata principale**. On Samsung you can also turn on Settings → Home screen → **Add new apps to Home screen**. |
 | "FM-1 non collegato" (not connected) | Check that the FM-1 is on and the cable carries data. Then tap **Collega**. |
 | The screen stays black | Install the firmware: **⋯ → Installa firmware SLOOP + Big Screen**. |
 | "comandi live: serve SLOOP 2.7+" | Install the firmware from the app (see above). |
