@@ -123,7 +123,7 @@ L'app si usa con il telefono **in orizzontale**. La figura mostra la **Pagina 1*
 
 | Pulsante | A cosa serve |
 | --- | --- |
-| **Pagina 1 … 4** | Cambia la pagina dei comandi live. Ogni tocco passa alla pagina dopo (1 → 2 → 3 → 4 → 1). |
+| **4 riquadri delle pagine** (1 BASE, 2 ESIBIZIONE, 3 EFFETTI, 4 SUONI) | Ogni riquadro piccolo mostra cosa c'è in quella pagina. Tocca un riquadro e quella pagina si apre in grande. Il riquadro arancione è la pagina dove sei. |
 | **Schermo** | Mostra lo schermo dell'FM-1 **grande, su tutto il telefono**. Per tornare indietro tocca **Live ▶** (in alto a destra) oppure tocca lo schermo. |
 | **Suono** | Apre la pagina Suono e Luci (vedi più sotto). |
 | **Colore** | Ambra, Bianco, Verde oppure **Colori** (gli stessi colori dell'FM-1 con SLOOP). |
@@ -162,11 +162,15 @@ L'app si ricorda la tua scelta: la volta dopo si apre nello stesso modo.
 | --- | --- | --- |
 | **PLAY / STOP** | Tasto PLAY | Parte o si ferma la musica. |
 | **T1, T2, T3, DRUM** | GLO + tasti bianchi 1-4 | Silenzia o riattiva la traccia. La musica continua. |
-| **A, B, C, D** | SAVE + tasti bianchi 1-4 | Mentre suona: la sezione parte alla **prossima battuta**, sempre a tempo. Da fermo: la sezione viene caricata subito. |
+| **A, B, C, D** ("PARTI del brano") | SAVE + tasti bianchi 1-4 | Salta a un'altra parte del brano. Mentre suona: la parte parte alla **prossima battuta**, sempre a tempo. Da fermo: la parte viene caricata subito. |
 
 Se premi i tasti direttamente sull'FM-1, l'app se ne accorge in meno di mezzo secondo e aggiorna i pulsanti.
 
-La tabella qui sopra è la **Pagina 1**. Tocca **Pagina** in alto per le altre.
+**A cosa servono A, B, C, D?** Sull'FM-1 con SLOOP un brano può avere fino a 4 parti diverse, per esempio A = strofa, B = ritornello, C = ponte, D = finale. Ogni parte ha i suoi ritmi e le sue melodie. Toccare B mentre suona A è come dire alla band "adesso il ritornello!": B parte esattamente alla battuta dopo. Le parti si salvano sull'FM-1 (SAVE + tasto bianco). Una lettera grigio scuro vuol dire che quella parte è vuota.
+
+I pulsanti reagiscono appena il dito tocca e cambiano colore subito.
+
+La tabella qui sopra è la **pagina 1 (BASE)**. Tocca i riquadri piccoli in alto per le altre pagine.
 
 ### Pagina 2: esibizione
 

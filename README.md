@@ -123,7 +123,7 @@ Hold the phone **sideways (landscape)**. The picture shows **Pagina 1** with the
 
 | Button | What it does |
 | --- | --- |
-| **Pagina 1 … 4** | Changes the page of live controls. Each tap goes to the next page (1 → 2 → 3 → 4 → 1). |
+| **4 page boxes** (1 BASE, 2 ESIBIZIONE, 3 EFFETTI, 4 SUONI) | Each small box shows what is on that page. Tap a box and that page opens big. The orange box is the page you are on. |
 | **Schermo** (Screen) | Shows the FM-1's screen **full size** on the whole phone. To come back, tap **Live ▶** (top right) or touch the screen. |
 | **Suono** (Sound) | Opens the Sound and Lights page (see below). |
 | **Colore** | Ambra, Bianco, Verde or **Colori** (the same colours as on the FM-1 with SLOOP). |
@@ -162,11 +162,15 @@ The app remembers your choice: next time it opens on the same view.
 | --- | --- | --- |
 | **PLAY / STOP** | PLAY button | Starts or stops the music. |
 | **T1, T2, T3, DRUM** | GLO + white keys 1–4 | Mutes or unmutes the track. The music keeps going. |
-| **A, B, C, D** | SAVE + white keys 1–4 | While playing: the section starts on the **next bar**, always in time. Stopped: the section loads at once. |
+| **A, B, C, D** ("PARTI del brano") | SAVE + white keys 1–4 | Jumps to another part of your song. While playing: the part starts on the **next bar**, always in time. Stopped: the part loads at once. |
 
 If you press buttons on the FM-1 itself, the app notices within half a second and updates its buttons.
 
-The table above is **Pagina 1**. Tap **Pagina** at the top for more.
+**What are A, B, C, D?** On the FM-1 with SLOOP, one song can hold up to 4 different parts, for example A = verse, B = chorus, C = bridge, D = ending. Each part has its own patterns. Tapping B while A plays is like telling the band "chorus next!": B starts exactly at the next bar. You save the parts on the FM-1 itself (SAVE + white key). A dark grey letter means that part is empty.
+
+The buttons react the moment your finger touches them and change colour straight away.
+
+The table above is **page 1 (BASE)**. Tap the small boxes at the top for the other pages.
 
 ### Pagina 2: performance
 

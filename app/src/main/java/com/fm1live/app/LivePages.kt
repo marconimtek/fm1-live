@@ -3,6 +3,7 @@ package com.fm1live.app
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -47,6 +48,7 @@ class LivePages(
     private val levelBars = ArrayList<SeekBar>()
     private var throwBits = 0
     private var sounds: SoundsPage? = null
+    private var holdUntil = 0L
 
     /** Mostra la pagina 2 o 3 nel riquadro (la pagina 1 e' quella del layout). */
     fun show(p: Int) {
@@ -134,6 +136,7 @@ class LivePages(
 
     fun update(s: SloopProtocol.LiveState?) {
         state = s
+        if (SystemClock.uptimeMillis() < holdUntil) return
         soloButtons.forEachIndexed { t, b -> paint(b, s != null && (s.solos shr t) and 1 == 1, amber) }
         fillButton?.let { paint(it, s?.fillNow == true, amber) }
         fillBarButton?.let { paint(it, s?.fillNext == true, amber) }
@@ -187,12 +190,29 @@ class LivePages(
         return b
     }
 
+    /** Pulsante che parte appena il dito tocca e si colora subito, senza aspettare l'FM-1. */
+    @SuppressLint("ClickableViewAccessibility")
     private fun button(r: LinearLayout, text: String, weight: Float = 1f, width: Int = 0, action: (Fm1Client) -> Unit): Button {
         val b = base(r, text, false, weight, width)
-        b.setOnClickListener {
-            it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-            val c = client() ?: return@setOnClickListener notConnected()
-            action(c)
+        b.setOnTouchListener { v, e ->
+            if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                val c = client()
+                if (c == null) notConnected() else {
+                    action(c)
+                    val t = soloButtons.indexOf(b)
+                    if (t >= 0) {
+                        val on = state?.let { (it.solos shr t) and 1 == 1 } ?: false
+                        paint(b, !on, amber)
+                        holdUntil = SystemClock.uptimeMillis() + 600
+                        b.postDelayed({ update(state) }, 650)
+                    } else {
+                        paint(b, true, amber)
+                        b.postDelayed({ paint(b, false, amber); update(state) }, 150)
+                    }
+                }
+            }
+            true
         }
         return b
     }

@@ -16,6 +16,11 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.annotation.SuppressLint
+import android.view.Gravity
+import android.view.MotionEvent
+import android.widget.LinearLayout
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
@@ -52,6 +57,9 @@ class MainActivity : Activity() {
     private var permissionLatch: CountDownLatch? = null
     private var flashBusy = false
     private lateinit var livePages: LivePages
+    private val pageTabs = ArrayList<TextView>()
+    /** Dopo un tocco: per un attimo si mostra subito il risultato e si ignora lo stato vecchio in arrivo. */
+    private var holdUntil = 0L
 
     private val amber = Color.rgb(255, 176, 0)
     private val red = Color.rgb(255, 59, 48)
@@ -96,14 +104,7 @@ class MainActivity : Activity() {
                 "Vuoi mettere l'icona di Loop Pilot nella schermata principale?") { pinHomeIcon() }
         }
         livePages = LivePages(this, findViewById(R.id.pageMore), { client }, { notConnected() })
-        val btnPage = findViewById<Button>(R.id.btnPage)
-        btnPage.setOnClickListener {
-            val next = livePages.page % 4 + 1
-            findViewById<View>(R.id.page1).visibility = if (next == 1) View.VISIBLE else View.GONE
-            findViewById<View>(R.id.pageMore).visibility = if (next == 1) View.GONE else View.VISIBLE
-            livePages.show(next)
-            btnPage.text = "Pagina $next"
-        }
+        buildPageTabs()
 
         adapter = object : ArrayAdapter<Setlist.Song>(this, android.R.layout.simple_list_item_1, setlist.songs) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
@@ -128,21 +129,29 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.btnDown).setOnClickListener { moveSelected(1) }
         findViewById<Button>(R.id.btnMore).setOnClickListener { showMore() }
 
-        btnPlay.setOnClickListener {
-            haptic(it)
-            val c = client ?: return@setOnClickListener notConnected()
-            c.setPlaying(!(state?.playing ?: false))
+        // I comandi live partono appena il dito tocca (non quando lo alzi) e il pulsante cambia subito colore.
+        onPress(btnPlay) {
+            val c = client ?: return@onPress notConnected()
+            val play = !(state?.playing ?: false)
+            c.setPlaying(play)
+            optimistic { it.copyWith(playing = play) }
         }
         muteButtons.forEachIndexed { t, b ->
-            b.setOnClickListener {
-                haptic(it)
-                (client ?: return@setOnClickListener notConnected()).toggleMute(t)
+            onPress(b) {
+                (client ?: return@onPress notConnected()).toggleMute(t)
+                optimistic { it.copyWith(mutes = it.mutes xor (1 shl t)) }
             }
         }
-        sectionButtons.forEachIndexed { s, b ->
-            b.setOnClickListener {
-                haptic(it)
-                (client ?: return@setOnClickListener notConnected()).playSection(s)
+        sectionButtons.forEachIndexed { i, b ->
+            onPress(b) {
+                (client ?: return@onPress notConnected()).playSection(i)
+                optimistic {
+                    when {
+                        (it.stored shr i) and 1 == 0 -> it
+                        it.playing -> it.copyWith(asked = i)
+                        else -> it.copyWith(section = i, asked = -1)
+                    }
+                }
             }
         }
 
@@ -187,6 +196,73 @@ class MainActivity : Activity() {
             toLive.visibility = View.GONE
         }
         prefs.edit().putInt("view", which).apply()
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun onPress(v: View, action: () -> Unit) {
+        v.setOnTouchListener { view, e ->
+            if (e.actionMasked == MotionEvent.ACTION_DOWN) { haptic(view); action() }
+            true
+        }
+    }
+
+    private fun optimistic(change: (SloopProtocol.LiveState) -> SloopProtocol.LiveState) {
+        val s = state ?: return
+        state = change(s)
+        holdUntil = SystemClock.uptimeMillis() + 600
+        updateLive()
+    }
+
+    private fun SloopProtocol.LiveState.copyWith(
+        playing: Boolean = this.playing, section: Int = this.section, asked: Int = this.asked, mutes: Int = this.mutes,
+    ) = SloopProtocol.LiveState(
+        playing, songMode, bpm, section, asked, mutes, stored, solos, fillNow, fillNext,
+        recArmed, canUndo, canRedo, fx, master, throws,
+    )
+
+    // ------------------------------------------------------------------ riquadri delle pagine
+
+    private fun buildPageTabs() {
+        val box = findViewById<LinearLayout>(R.id.pageTabs)
+        val names = listOf(
+            "1 · BASE" to "Play · Mute · A-D",
+            "2 · ESIBIZIONE" to "Solo · Fill · Tap · REC",
+            "3 · EFFETTI" to "27 effetti · Volumi",
+            "4 · SUONI" to "Filtro · LFO · Eco…",
+        )
+        val m = (2 * resources.displayMetrics.density).toInt()
+        names.forEachIndexed { i, (title, sub) ->
+            val v = TextView(this)
+            val text = android.text.SpannableString(title + "\n" + sub)
+            text.setSpan(android.text.style.StyleSpan(Typeface.BOLD), 0, title.length, 0)
+            text.setSpan(android.text.style.RelativeSizeSpan(0.85f), title.length, text.length, 0)
+            v.text = text
+            v.textSize = 11f
+            v.gravity = Gravity.CENTER
+            v.maxLines = 2
+            v.setPadding(2, 0, 2, 0)
+            v.setOnClickListener { haptic(it); goToPage(i + 1) }
+            val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+            lp.setMargins(m, m, m, m)
+            box.addView(v, lp)
+            pageTabs.add(v)
+        }
+        paintTabs()
+    }
+
+    private fun goToPage(p: Int) {
+        findViewById<View>(R.id.page1).visibility = if (p == 1) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.pageMore).visibility = if (p == 1) View.GONE else View.VISIBLE
+        livePages.show(p)
+        paintTabs()
+    }
+
+    private fun paintTabs() {
+        pageTabs.forEachIndexed { i, v ->
+            val on = livePages.page == i + 1
+            v.setBackgroundColor(if (on) amber else buttonGray)
+            v.setTextColor(if (on) Color.BLACK else Color.WHITE)
+        }
     }
 
     private fun haptic(v: View) {
@@ -243,7 +319,7 @@ class MainActivity : Activity() {
         }
         screen.clear()
         screen.message = "Collegato.\nSe lo schermo non compare:\nmenu ⋯ → Installa firmware"
-        val c = Fm1Client(link, screen) { s -> main.post { if (client != null) { state = s; updateLive() } } }
+        val c = Fm1Client(link, screen) { s -> main.post { if (client != null && SystemClock.uptimeMillis() >= holdUntil) { state = s; updateLive() } } }
         client = c
         c.start()
         status.text = "Collegato"

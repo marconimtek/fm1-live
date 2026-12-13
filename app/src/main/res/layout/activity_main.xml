@@ -28,7 +28,7 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="38dp"
+            android:layout_height="46dp"
             android:orientation="horizontal">
 
             <TextView
@@ -41,15 +41,17 @@
                 android:singleLine="true"
                 android:ellipsize="end"
                 android:textColor="@color/dim"
-                android:textSize="13sp"
+                android:textSize="12sp"
+                android:maxLines="2"
                 android:text="FM-1 non collegato" />
 
-            <Button
-                android:id="@+id/btnPage"
-                style="@style/SmallButton"
-                android:layout_width="84dp"
-                android:layout_weight="0"
-                android:text="Pagina 1" />
+            <!-- Riquadri delle 4 pagine: li costruisce MainActivity (tocca per aprire la pagina) -->
+            <LinearLayout
+                android:id="@+id/pageTabs"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="3"
+                android:orientation="horizontal" />
 
             <Button
                 android:id="@+id/btnToScreen"
@@ -153,6 +155,14 @@
             android:layout_height="50dp"
             android:orientation="horizontal">
 
+            <TextView
+                android:layout_width="52dp"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:textColor="@color/dim"
+                android:textSize="11sp"
+                android:text="MUTE\n(silenzia)" />
+
             <Button android:id="@+id/btnMute1" style="@style/LiveButton" android:text="T1" />
             <Button android:id="@+id/btnMute2" style="@style/LiveButton" android:text="T2" />
             <Button android:id="@+id/btnMute3" style="@style/LiveButton" android:text="T3" />
@@ -163,6 +173,14 @@
             android:layout_width="match_parent"
             android:layout_height="50dp"
             android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="52dp"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:textColor="@color/dim"
+                android:textSize="11sp"
+                android:text="PARTI\ndel brano" />
 
             <Button android:id="@+id/btnSecA" style="@style/LiveButton" android:text="A" />
             <Button android:id="@+id/btnSecB" style="@style/LiveButton" android:text="B" />
