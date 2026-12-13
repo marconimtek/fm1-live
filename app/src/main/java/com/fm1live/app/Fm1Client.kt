@@ -98,8 +98,14 @@ class Fm1Client(
         }
     }
 
+    /** Con lo schermo grande (pulsanti live nascosti) lo stato si legge meno spesso: l'FM-1 manda lo schermo piu' veloce. */
+    @Volatile
+    var quiet = false
+    private var pollTick = 0
+
     private fun poll() {
         if (busy) return
+        if (quiet && pollTick++ % 4 != 0) return
         try {
             val a = request(SloopProtocol.CMD_LIVE, intArrayOf(0, 0), 800)
             onState(SloopProtocol.parseLive(a))

@@ -60,6 +60,7 @@ class MainActivity : Activity() {
     private val pageTabs = ArrayList<TextView>()
     /** Dopo un tocco: per un attimo si mostra subito il risultato e si ignora lo stato vecchio in arrivo. */
     private var holdUntil = 0L
+    private var currentView = 0
 
     private val amber = Color.rgb(255, 176, 0)
     private val red = Color.rgb(255, 59, 48)
@@ -195,6 +196,8 @@ class MainActivity : Activity() {
             live.visibility = View.VISIBLE
             toLive.visibility = View.GONE
         }
+        currentView = which
+        client?.quiet = which == SCREEN
         prefs.edit().putInt("view", which).apply()
     }
 
@@ -320,6 +323,7 @@ class MainActivity : Activity() {
         screen.clear()
         screen.message = "Collegato.\nSe lo schermo non compare:\nmenu ⋯ → Installa firmware"
         val c = Fm1Client(link, screen) { s -> main.post { if (client != null && SystemClock.uptimeMillis() >= holdUntil) { state = s; updateLive() } } }
+        c.quiet = currentView == SCREEN
         client = c
         c.start()
         status.text = "Collegato"

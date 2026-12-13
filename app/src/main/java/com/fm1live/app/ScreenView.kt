@@ -19,7 +19,9 @@ class ScreenView(context: Context, attrs: AttributeSet?) : View(context, attrs) 
 
     private val size = 240
     private val pixels = IntArray(size * size)          // RGB565 come arriva
-    private val argb = IntArray(size * size)
+    private val argb = IntArray(size * size)            // gia' colorati, pronti per la bitmap
+    /** Tabella dei 65536 colori RGB565 gia' convertiti nella tinta scelta: niente calcoli per ogni pixel. */
+    private val lut = IntArray(65536)
     private val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     private val paint = Paint().apply { isFilterBitmap = false }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -43,9 +45,22 @@ class ScreenView(context: Context, attrs: AttributeSet?) : View(context, attrs) 
     var tint: Tint = Tint.AMBER
         set(value) {
             field = value
-            synchronized(pixels) { dirty = true }
+            synchronized(pixels) {
+                buildLut()
+                for (i in pixels.indices) argb[i] = lut[pixels[i]]
+                dirty = true
+            }
             postInvalidate()
         }
+
+    init {
+        buildLut()
+        java.util.Arrays.fill(argb, lut[0])
+    }
+
+    private fun buildLut() {
+        for (c in 0 until 65536) lut[c] = paintPixel(c)
+    }
 
     /** Applica una riga ricevuta (thread USB). False se il messaggio non e' una riga dello schermo. */
     fun applyRow(m: ByteArray): Boolean {
@@ -59,8 +74,10 @@ class ScreenView(context: Context, attrs: AttributeSet?) : View(context, attrs) 
             while (i + 4 <= n - 1) {
                 val c = (m[i + 1].toInt() and 127) or ((m[i + 2].toInt() and 127) shl 7) or ((m[i + 3].toInt() and 127) shl 14)
                 val count = m[i].toInt() and 127
+                val c16 = c and 0xffff
+                val col = lut[c16]
                 for (k in 0 until count) {
-                    if (x < size) pixels[y * size + x] = c and 0xffff
+                    if (x < size) { val p = y * size + x; pixels[p] = c16; argb[p] = col }
                     x++
                 }
                 i += 4
@@ -77,6 +94,7 @@ class ScreenView(context: Context, attrs: AttributeSet?) : View(context, attrs) 
     fun clear() {
         synchronized(pixels) {
             pixels.fill(0)
+            java.util.Arrays.fill(argb, lut[0])
             hasPicture = false
             dirty = true
         }
@@ -134,7 +152,7 @@ class ScreenView(context: Context, attrs: AttributeSet?) : View(context, attrs) 
         }
         synchronized(pixels) {
             if (dirty) {
-                for (i in pixels.indices) argb[i] = paintPixel(pixels[i])
+                // solo una copia veloce: i colori sono gia' pronti (cosi' la lettura USB non aspetta)
                 bitmap.setPixels(argb, 0, size, 0, 0, size, size)
                 dirty = false
             }
